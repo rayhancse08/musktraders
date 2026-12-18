@@ -13,8 +13,7 @@ const money = (v: string | null | undefined) => {
   return n.toLocaleString("en-US", { style: "currency", currency: "USD" });
 };
 
-const packets = (item: SaleDetail["sale_items"][number]) =>
-  item.quantity * (item.packet_per_carton || 1);
+const packetsPerCarton = (item: SaleDetail["sale_items"][number]) => item.packet_per_carton || 1;
 
 const weight = (item: SaleDetail["sale_items"][number]) => {
   if (!item.product_weight) return "—";
@@ -117,28 +116,28 @@ export default function SaleInvoicePage() {
           </div>
         </section>
 
-        <table className="w-full text-sm">
+        <table className="w-full text-center text-sm">
           <thead>
-            <tr className="border-y border-slate-200 text-left text-xs uppercase tracking-wide text-slate-400">
-              <th className="py-3 font-semibold">Product</th>
-              <th className="py-3 text-right font-semibold">Number packet</th>
-              <th className="py-3 text-right font-semibold">Weight</th>
-              <th className="py-3 text-right font-semibold">Cartons</th>
-              <th className="py-3 text-right font-semibold">Carton price</th>
-              <th className="py-3 text-right font-semibold">Discount / ctn</th>
-              <th className="py-3 text-right font-semibold">Total</th>
+            <tr className="border-y border-slate-200 text-xs uppercase tracking-wide text-slate-400">
+              <th className="py-3 text-center font-semibold">Product</th>
+              <th className="py-3 text-center font-semibold">Weight</th>
+              <th className="py-3 text-center font-semibold">Cartons</th>
+              <th className="py-3 text-center font-semibold">Number packet/CTN</th>
+              <th className="py-3 text-center font-semibold">Carton price</th>
+              <th className="py-3 text-center font-semibold">Discount / ctn</th>
+              <th className="py-3 text-center font-semibold">Total</th>
             </tr>
           </thead>
           <tbody>
             {sale.sale_items.map((item) => (
               <tr key={item.id} className="border-b border-slate-100">
-                <td className="py-3 pr-4 font-medium">{item.product_name}</td>
-                <td className="py-3 text-right">{packets(item).toLocaleString("en-US")}</td>
-                <td className="py-3 text-right">{weight(item)}</td>
-                <td className="py-3 text-right">{item.quantity}</td>
-                <td className="py-3 text-right">{money(item.price)}</td>
-                <td className="py-3 text-right">{money(item.discount)}</td>
-                <td className="py-3 text-right font-medium">{money(item.total_price)}</td>
+                <td className="py-3 text-center font-medium">{item.product_name}</td>
+                <td className="py-3 text-center">{weight(item)}</td>
+                <td className="py-3 text-center">{item.quantity}</td>
+                <td className="py-3 text-center">{packetsPerCarton(item)}</td>
+                <td className="py-3 text-center">{money(item.price)}</td>
+                <td className="py-3 text-center">{money(item.discount)}</td>
+                <td className="py-3 text-center font-medium">{money(item.total_price)}</td>
               </tr>
             ))}
           </tbody>
