@@ -13,6 +13,15 @@ const money = (v: string | null | undefined) => {
   return n.toLocaleString("en-US", { style: "currency", currency: "USD" });
 };
 
+const packets = (item: SaleDetail["sale_items"][number]) =>
+  item.quantity * (item.packet_per_carton || 1);
+
+const weight = (item: SaleDetail["sale_items"][number]) => {
+  if (!item.product_weight) return "—";
+  const value = item.product_weight.toLocaleString("en-US", { maximumFractionDigits: 2 });
+  return `${value}${item.product_unit ?? ""}`;
+};
+
 export default function SaleInvoicePage() {
   const params = useParams<{ id: string }>();
   const id = params?.id;
@@ -26,6 +35,23 @@ export default function SaleInvoicePage() {
       .catch((err: Error) => setError(err.message ?? "Could not load invoice"));
   }, [id]);
 
+  useEffect(() => {
+    const previousTitle = document.title;
+    const clearPrintChrome = () => {
+      document.title = "\u00a0";
+    };
+    const restoreTitle = () => {
+      document.title = previousTitle || "Musk Traders Inventory Solution — Order & Inventory";
+    };
+    window.addEventListener("beforeprint", clearPrintChrome);
+    window.addEventListener("afterprint", restoreTitle);
+    return () => {
+      window.removeEventListener("beforeprint", clearPrintChrome);
+      window.removeEventListener("afterprint", restoreTitle);
+      restoreTitle();
+    };
+  }, []);
+
   if (error) {
     return <p className="p-8 text-sm text-red-600">{error}</p>;
   }
@@ -38,6 +64,12 @@ export default function SaleInvoicePage() {
 
   return (
     <div className="mx-auto max-w-4xl">
+      <style>{`
+        @media print {
+          @page { margin: 0; size: auto; }
+          html, body { margin: 0 !important; padding: 0 !important; background: #fff !important; }
+        }
+      `}</style>
       <div className="mb-4 flex items-center justify-between print:hidden">
         <Link href={`/sales/${sale.id}`} className="text-sm font-medium text-slate-500 hover:text-slate-800">
           ← Back to order
@@ -51,7 +83,7 @@ export default function SaleInvoicePage() {
         </button>
       </div>
 
-      <article className="bg-white px-8 py-10 text-slate-900 shadow-sm print:shadow-none">
+      <article className="bg-white px-8 py-10 text-slate-900 shadow-sm print:px-10 print:py-8 print:shadow-none">
         <header className="flex items-start justify-between gap-6 border-b border-slate-200 pb-6">
           <img
             src="/images/logo/musk-traders-logo.jpg"
@@ -89,6 +121,8 @@ export default function SaleInvoicePage() {
           <thead>
             <tr className="border-y border-slate-200 text-left text-xs uppercase tracking-wide text-slate-400">
               <th className="py-3 font-semibold">Product</th>
+              <th className="py-3 text-right font-semibold">Number packet</th>
+              <th className="py-3 text-right font-semibold">Weight</th>
               <th className="py-3 text-right font-semibold">Cartons</th>
               <th className="py-3 text-right font-semibold">Carton price</th>
               <th className="py-3 text-right font-semibold">Discount / ctn</th>
@@ -99,6 +133,8 @@ export default function SaleInvoicePage() {
             {sale.sale_items.map((item) => (
               <tr key={item.id} className="border-b border-slate-100">
                 <td className="py-3 pr-4 font-medium">{item.product_name}</td>
+                <td className="py-3 text-right">{packets(item).toLocaleString("en-US")}</td>
+                <td className="py-3 text-right">{weight(item)}</td>
                 <td className="py-3 text-right">{item.quantity}</td>
                 <td className="py-3 text-right">{money(item.price)}</td>
                 <td className="py-3 text-right">{money(item.discount)}</td>

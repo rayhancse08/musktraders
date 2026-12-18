@@ -44,6 +44,8 @@ export type SaleItem = {
   id: number;
   product: number;
   product_name: string;
+  product_weight: number;
+  product_unit: string;
   packet_per_carton: number;
   product_discount_type: DiscountType;
   product_discount: string | null;

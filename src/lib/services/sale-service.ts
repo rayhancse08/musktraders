@@ -89,6 +89,8 @@ export function serializeSaleDetail(sale: SaleWithRelations) {
         id: item.id,
         product: item.productId,
         product_name: item.product.name,
+        product_weight: Number(item.product.weight),
+        product_unit: item.product.unit,
         packet_per_carton: item.product.packetPerCarton ?? 1,
         product_discount_type: item.product.discountType,
         product_discount: decOrNull(item.product.discount),
