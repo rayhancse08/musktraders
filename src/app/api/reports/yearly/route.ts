@@ -5,13 +5,32 @@ import { notDeleted, parseJson } from "@/lib/api-utils";
 import { decOrNull, isoDate } from "@/lib/services/helpers";
 
 export const GET = withAuth(async () => {
-  const reports = await prisma.yearlyReport.findMany({ where: notDeleted(), orderBy: { year: "desc" } });
+  const [reports, damages, returns] = await Promise.all([
+    prisma.yearlyReport.findMany({ where: notDeleted(), orderBy: { year: "desc" } }),
+    prisma.damageProduct.findMany({ where: notDeleted(), select: { date: true, price: true } }),
+    prisma.returnProduct.findMany({ where: notDeleted(), select: { date: true, quantity: true } }),
+  ]);
+
+  const damageByYear = new Map<number, number>();
+  for (const d of damages) {
+    const y = d.date.getFullYear();
+    damageByYear.set(y, (damageByYear.get(y) ?? 0) + Number(d.price ?? 0));
+  }
+
+  const returnByYear = new Map<number, number>();
+  for (const r of returns) {
+    const y = r.date.getFullYear();
+    returnByYear.set(y, (returnByYear.get(y) ?? 0) + r.quantity);
+  }
+
   return ok({
     results: reports.map((r) => ({
       id: r.id, year: r.year,
       purchase_amount: decOrNull(r.purchaseAmount),
       warehouse_cost_amount: decOrNull(r.warehouseCostAmount),
       sale_amount: decOrNull(r.saleAmount),
+      damage_product: (damageByYear.get(r.year) ?? 0).toFixed(4),
+      return_quantity: returnByYear.get(r.year) ?? 0,
       payment_send_amount: decOrNull(r.paymentSendAmount),
       payment_receive_amount: decOrNull(r.paymentReceiveAmount),
       created: isoDate(r.createdAt), updated: isoDate(r.updatedAt),

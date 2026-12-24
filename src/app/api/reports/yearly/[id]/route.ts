@@ -2,9 +2,30 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { withAuth, ok, noContent } from "@/lib/route-handler";
 import { notDeleted } from "@/lib/api-utils";
+import { buildReportDetail } from "@/lib/services/common-service";
 import { decOrNull, isoDate } from "@/lib/services/helpers";
 
 type Ctx = { params: Promise<{ id: string }> };
+
+export const GET = withAuth(async (_req, ctx?: Ctx) => {
+  const { id } = await ctx!.params;
+  const report = await prisma.yearlyReport.findFirst({
+    where: { id: parseInt(id, 10), ...notDeleted() },
+  });
+  if (!report) return NextResponse.json({ detail: "Not found." }, { status: 404 });
+
+  const start = new Date(report.year, 0, 1);
+  const end = new Date(report.year, 11, 31, 23, 59, 59);
+  const detail = await buildReportDetail(start, end);
+
+  return ok({
+    id: report.id,
+    type: "yearly" as const,
+    year: report.year,
+    title: `Yearly Report on ${report.year}`,
+    ...detail,
+  });
+});
 
 export const POST = withAuth(async (_req, ctx?: Ctx) => {
   const { id } = await ctx!.params;

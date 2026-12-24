@@ -53,7 +53,8 @@ export async function getDashboardData() {
   const todaySales = serializedSales.filter((s) => s.date === today);
   const todayRevenue = todaySales.reduce((a, s) => a + num(s.total), 0);
   const monthlyRevenue = serializedSales.reduce((a, s) => a + num(s.total), 0);
-  const monthlyProfit = serializedSales.reduce((a, s) => a + num(s.profit), 0);
+  const monthlyDamageValue = damages.reduce((a, d) => a + num(d.price), 0);
+  const monthlyProfit = serializedSales.reduce((a, s) => a + num(s.profit), 0) - monthlyDamageValue;
   const monthlyPaid = serializedSales.reduce((a, s) => a + num(s.payment), 0);
   const totalSaleDue = serializedSales.reduce((a, s) => a + num(s.payment_due), 0);
 
@@ -69,8 +70,7 @@ export async function getDashboardData() {
   }, 0);
 
   const monthlyWhCost = warehouseCosts.reduce((a, c) => a + num(c.amount), 0);
-  const monthlyReturns = returns.length;
-  const monthlyDamageValue = damages.reduce((a, d) => a + num(d.price), 0);
+  const monthlyReturns = returns.reduce((a, r) => a + r.quantity, 0);
 
   const outOfStock = products.filter((p) => (p.stockedQuantity ?? 0) === 0).length;
   const lowStock = products.filter((p) => {
@@ -94,15 +94,20 @@ export async function getDashboardData() {
 
   const revenueChart = [];
   for (let m = 1; m <= 12; m++) {
-    const mSales = await prisma.sale.findMany({
-      where: {
-        ...notDeleted(),
-        date: { gte: new Date(thisYear, m - 1, 1), lte: new Date(thisYear, m, 0) },
-      },
-      include: SALE_INCLUDE,
-    });
+    const mStart = new Date(thisYear, m - 1, 1);
+    const mEnd = new Date(thisYear, m, 0, 23, 59, 59);
+    const [mSales, mDamages] = await Promise.all([
+      prisma.sale.findMany({
+        where: { ...notDeleted(), date: { gte: mStart, lte: mEnd } },
+        include: SALE_INCLUDE,
+      }),
+      prisma.damageProduct.findMany({
+        where: { ...notDeleted(), date: { gte: mStart, lte: mEnd } },
+      }),
+    ]);
     const rev = mSales.map(serializeSale).reduce((a, s) => a + num(s.total), 0);
-    const prof = mSales.map(serializeSale).reduce((a, s) => a + num(s.profit), 0);
+    const dmg = mDamages.reduce((a, d) => a + num(d.price), 0);
+    const prof = mSales.map(serializeSale).reduce((a, s) => a + num(s.profit), 0) - dmg;
     revenueChart.push({ month: m, year: thisYear, revenue: rev, cost: rev - prof, profit: prof });
   }
 

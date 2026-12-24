@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import Link from "next/link";
 import { useQueryClient } from "@tanstack/react-query";
 import Breadcrumb from "@/components/Breadcrumbs/Breadcrumb";
 import { apiFetch } from "@/lib/apiFetch";
@@ -217,7 +218,7 @@ export default function ReportsPage() {
               <table className="w-full text-sm">
                 <thead className="bg-gray-50 text-gray-400 text-xs uppercase border-b border-gray-100">
                 <tr>
-                  {["Month", "Sales", "Purchases", "W. Cost", "Damage", "Profit",
+                  {["Month", "Sales", "Purchases", "W. Cost", "Damage", "Returns", "Profit",
                     "Sale Paid", "Sale Due", ""].map((h) => (
                     <th key={h} className={`px-4 py-3 font-semibold tracking-wide ${
                       h === "Month" || h === "" ? "text-left" : "text-right"
@@ -227,10 +228,10 @@ export default function ReportsPage() {
                 </thead>
                 <tbody className="divide-y divide-gray-50">
                 {monthlyLoading && (
-                  <tr><td colSpan={9} className="text-center py-12 text-gray-400">Loading...</td></tr>
+                  <tr><td colSpan={10} className="text-center py-12 text-gray-400">Loading...</td></tr>
                 )}
                 {!monthlyLoading && monthlyReports.length === 0 && (
-                  <tr><td colSpan={9} className="text-center py-16 text-gray-400">No reports for {yearFilter}</td></tr>
+                  <tr><td colSpan={10} className="text-center py-16 text-gray-400">No reports for {yearFilter}</td></tr>
                 )}
                 {monthlyReports.map((r) => (
                   <tr key={r.id} className="hover:bg-slate-50 transition-colors group">
@@ -256,22 +257,30 @@ export default function ReportsPage() {
                     <td className="px-4 py-3 text-right font-mono text-xs text-gray-700">{fmt(r.purchase)}</td>
                     <td className="px-4 py-3 text-right font-mono text-xs text-gray-500">{fmt(r.warehouse_cost)}</td>
                     <td className="px-4 py-3 text-right font-mono text-xs text-red-400">{fmt(r.damage_product)}</td>
+                    <td className="px-4 py-3 text-right font-mono text-xs text-amber-600">{r.return_quantity ?? 0}</td>
                     <td className="px-4 py-3 text-right"><ProfitBadge value={r.profit} /></td>
                     <td className="px-4 py-3 text-right font-mono text-xs text-emerald-600">{fmt(r.sale_paid_payment)}</td>
                     <td className="px-4 py-3 text-right font-mono text-xs text-orange-500">{fmt(r.sale_due_payment)}</td>
                     <td className="px-4 py-3">
-                      <div className="flex items-center gap-1.5 opacity-0 group-hover:opacity-100 transition-opacity">
+                      <div className="flex items-center gap-1.5">
+                        <Link
+                          href={`/report/monthly/${r.id}`}
+                          className="text-xs text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-md font-medium hover:bg-emerald-100 whitespace-nowrap"
+                          title="View Report Detail & PDF"
+                        >
+                          PDF
+                        </Link>
                         <button
                           onClick={() => recalculate(r.id, "monthly")}
                           disabled={recalcId === r.id}
-                          className="text-xs text-blue-600 bg-blue-50 px-2 py-1 rounded-md font-medium hover:bg-blue-100 disabled:opacity-50"
+                          className="text-xs text-blue-600 bg-blue-50 px-2 py-1 rounded-md font-medium hover:bg-blue-100 disabled:opacity-50 opacity-0 group-hover:opacity-100 transition-opacity"
                           title="Recalculate"
                         >
                           {recalcId === r.id ? "..." : "↻"}
                         </button>
                         <button
                           onClick={() => setDeleteTarget({ id: r.id, type: "monthly" })}
-                          className="text-xs text-red-500 bg-red-50 px-2 py-1 rounded-md font-medium hover:bg-red-100"
+                          className="text-xs text-red-500 bg-red-50 px-2 py-1 rounded-md font-medium hover:bg-red-100 opacity-0 group-hover:opacity-100 transition-opacity"
                         >
                           ✕
                         </button>
@@ -374,17 +383,24 @@ export default function ReportsPage() {
                       Updated {new Date(r.updated).toLocaleDateString("en-BD")}
                     </p>
                   </div>
-                  <div className="flex gap-1.5 opacity-0 group-hover:opacity-100 transition-opacity">
+                  <div className="flex gap-1.5">
+                    <Link
+                      href={`/report/yearly/${r.id}`}
+                      className="text-xs text-emerald-700 bg-emerald-50 px-2.5 py-1.5 rounded-lg font-medium hover:bg-emerald-100"
+                      title="View Report Detail & PDF"
+                    >
+                      PDF Report
+                    </Link>
                     <button
                       onClick={() => recalculate(r.id, "yearly")}
                       disabled={recalcId === r.id}
-                      className="text-xs text-blue-600 bg-blue-50 px-2.5 py-1.5 rounded-lg font-medium hover:bg-blue-100 disabled:opacity-50"
+                      className="text-xs text-blue-600 bg-blue-50 px-2.5 py-1.5 rounded-lg font-medium hover:bg-blue-100 disabled:opacity-50 opacity-0 group-hover:opacity-100 transition-opacity"
                     >
                       {recalcId === r.id ? "..." : "↻ Recalc"}
                     </button>
                     <button
                       onClick={() => setDeleteTarget({ id: r.id, type: "yearly" })}
-                      className="text-xs text-red-500 bg-red-50 px-2.5 py-1.5 rounded-lg font-medium hover:bg-red-100"
+                      className="text-xs text-red-500 bg-red-50 px-2.5 py-1.5 rounded-lg font-medium hover:bg-red-100 opacity-0 group-hover:opacity-100 transition-opacity"
                     >
                       Delete
                     </button>
@@ -407,8 +423,8 @@ export default function ReportsPage() {
                   ))}
                 </div>
 
-                {/* Payment summary */}
-                <div className="grid grid-cols-2 gap-3 mt-5 pt-4 border-t border-gray-100">
+                {/* Payment & returns/damage summary */}
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-5 pt-4 border-t border-gray-100">
                   <div>
                     <p className="text-xs text-gray-400 mb-0.5">Payment Sent</p>
                     <p className="font-mono text-sm text-gray-700 font-medium">
@@ -419,6 +435,18 @@ export default function ReportsPage() {
                     <p className="text-xs text-gray-400 mb-0.5">Payment Received</p>
                     <p className="font-mono text-sm text-emerald-600 font-medium">
                       {fmt(r.payment_receive_amount)}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-gray-400 mb-0.5">Damage Value</p>
+                    <p className="font-mono text-sm text-red-500 font-medium">
+                      {fmt(r.damage_product)}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-gray-400 mb-0.5">Returns (qty)</p>
+                    <p className="font-mono text-sm text-amber-600 font-medium">
+                      {r.return_quantity ?? 0}
                     </p>
                   </div>
                 </div>
